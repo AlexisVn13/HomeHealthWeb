@@ -50,10 +50,12 @@ const routes = {
   '/carrito': renderCart,
   '/checkout': renderCheckout,
   '/rastrear': renderTracking,
+  '/contacto': renderContact,
   '/admin': renderAdminLogin,
   '/admin/pedidos': renderAdminOrders,
   '/admin/inventario': renderAdminInventory,
   '/admin/clientes': renderAdminCustomers,
+  '/admin/contactos': renderAdminContacts,
 };
 
 function navigate(path, pushState = true) {
@@ -128,12 +130,13 @@ function renderNavbar() {
   return `
   <nav class="navbar">
     <div class="navbar-logo" onclick="navigate('/')" style="cursor:pointer">
-      <div class="navbar-logo-icon">${icons.heart}</div>
+      <img src="logoHH.jpeg" alt ="Logo" style="width:32px; height:32px; object-fit:cover; border-radius:50%;">
       <span>Home Health</span>
     </div>
     <div class="navbar-links">
       <a onclick="navigate('/')" href="#">Inicio</a>
       <a onclick="navigate('/producto')" href="#">Producto</a>
+      <a onclick="navigate('/contacto')" href="#">Contacto</a>
       <a onclick="navigate('/rastrear')" href="#">Rastrear Pedido</a>
     </div>
     <div class="navbar-right">
@@ -260,6 +263,79 @@ function renderHome() {
     <button class="btn btn-outline" onclick="navigate('/producto')">Comprar Ahora</button>
   </section>
   ${renderFooter()}`;
+}
+
+// ─── CONTACT PAGE ──────────────────────────────────────────────────────────────
+function renderContact() {
+  document.getElementById('app').innerHTML = renderNavbar() + `
+  <div class="contact-page">
+    <div class="contact-header">
+      <h1>Contáctanos</h1>
+      <p>¿Tienes preguntas sobre nuestros productos o necesitas soporte? Estamos aquí para ayudarte.</p>
+    </div>
+    <div class="contact-layout">
+      <div class="contact-form">
+        <form id="contact-form">
+          <div class="form-group">
+            <label for="name">Nombre completo</label>
+            <input type="text" id="name" name="name" required>
+          </div>
+          <div class="form-group">
+            <label for="email">Correo electrónico</label>
+            <input type="email" id="email" name="email" required>
+          </div>
+          <div class="form-group">
+            <label for="subject">Asunto</label>
+            <input type="text" id="subject" name="subject" required>
+          </div>
+          <div class="form-group">
+            <label for="message">Mensaje</label>
+            <textarea id="message" name="message" rows="6" required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary">Enviar Mensaje</button>
+        </form>
+      </div>
+      <div class="contact-info">
+        <h3>Información de Contacto</h3>
+        <div class="contact-detail">
+          <div class="contact-icon">${icons.user}</div>
+          <div>
+            <strong>Email</strong><br>
+            info@homehealth.com
+          </div>
+        </div>
+        <div class="contact-detail">
+          <div class="contact-icon">${icons.heart}</div>
+          <div>
+            <strong>Teléfono</strong><br>
+            +1 (555) 123-4567
+          </div>
+        </div>
+        <div class="contact-detail">
+          <div class="contact-icon">${icons.truck}</div>
+          <div>
+            <strong>Horarios</strong><br>
+            Lunes a Viernes: 9:00 - 18:00<br>
+            Sábado: 10:00 - 14:00
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  ${renderFooter()}`;
+
+  document.getElementById('contact-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    const data = Object.fromEntries(formData);
+    try {
+      await apiFetch('/contact', { method: 'POST', body: JSON.stringify(data) });
+      showToast('Mensaje enviado exitosamente. Te responderemos pronto.', 'success');
+      e.target.reset();
+    } catch (err) {
+      showToast('Error al enviar el mensaje. Inténtalo de nuevo.', 'error');
+    }
+  });
 }
 
 // ─── PRODUCT PAGE ──────────────────────────────────────────────────────────────
@@ -710,6 +786,7 @@ function adminShell(pageTitle, contentHtml, activeNav) {
   const navItems = [
     { label: 'Dashboard', path: '/admin', icon: icons.grid, id: 'dashboard' },
     { label: 'Pedidos', path: '/admin/pedidos', icon: icons.cart, id: 'pedidos', badge: true },
+    { label: 'Mensajes', path: '/admin/contactos', icon: icons.user, id: 'contactos' },
     { label: 'Inventario', path: '/admin/inventario', icon: icons.package, id: 'inventario' },
     { label: 'Clientes', path: '/admin/clientes', icon: icons.user, id: 'clientes' },
   ];
@@ -723,7 +800,7 @@ function adminShell(pageTitle, contentHtml, activeNav) {
       <nav>
         <div class="nav-group">
           <div class="nav-group-label">General</div>
-          ${navItems.slice(0,2).map(n=>`
+          ${navItems.slice(0,3).map(n=>`
           <div class="admin-nav-item ${activeNav===n.id?'active':''}" onclick="navigate('${n.path}')">
             ${n.icon} ${n.label}
             ${n.badge?`<span class="admin-nav-badge" id="orders-badge">-</span>`:''}
@@ -731,7 +808,7 @@ function adminShell(pageTitle, contentHtml, activeNav) {
         </div>
         <div class="nav-group">
           <div class="nav-group-label">Catálogo</div>
-          ${navItems.slice(2).map(n=>`
+          ${navItems.slice(3).map(n=>`
           <div class="admin-nav-item ${activeNav===n.id?'active':''}" onclick="navigate('${n.path}')">
             ${n.icon} ${n.label}
           </div>`).join('')}
@@ -1030,8 +1107,8 @@ async function renderAdminOrders() {
           orders.map(o => `
           <tr>
             <td class="order-id">${o.id}</td>
-            <td style="font-weight:500">${o.customer}</td>
-            <td style="color:var(--gray-400);font-size:12px">${o.email}</td>
+            <td style="font-weight:500">${o.customer.name}</td>
+            <td style="color:var(--gray-400);font-size:12px">${o.customer.email}</td>
             <td style="color:var(--gray-400);font-size:12px">${formatDate(o.date)}</td>
             <td style="font-weight:500">${formatCurrency(o.total)}</td>
             <td>
@@ -1068,14 +1145,15 @@ async function renderAdminOrders() {
   window.filterOrders = (f) => {
     currentFilter = f;
     const search = document.getElementById('order-search')?.value || '';
-    const filtered = allOrders.filter(o => (f==='all' || o.status===f) && (!search || o.customer.toLowerCase().includes(search.toLowerCase()) || o.id.includes(search)));
+    const filtered = allOrders.filter(o => (f==='all' || o.status===f) && (!search || o.customer.name.toLowerCase().includes(search.toLowerCase()) || o.id.toLowerCase().includes(search.toLowerCase())));
+    const searchValue = document.getElementById('order-search')?.value || '';
     document.getElementById('app').innerHTML = adminShell('Pedidos', buildContent(filtered), 'pedidos');
+    document.getElementById('order-search').value = searchValue;
   };
 
   window.searchOrders = (val) => {
-    const filtered = allOrders.filter(o => (currentFilter==='all'||o.status===currentFilter) && (o.customer.toLowerCase().includes(val.toLowerCase()) || o.id.toLowerCase().includes(val.toLowerCase()) || o.trackingCode?.toLowerCase().includes(val.toLowerCase())));
+    const filtered = allOrders.filter(o => (currentFilter==='all'||o.status===currentFilter) && (o.customer.name.toLowerCase().includes(val.toLowerCase()) || o.id.toLowerCase().includes(val.toLowerCase()) || o.trackingCode?.toLowerCase().includes(val.toLowerCase())));
     document.querySelector('.admin-full-panel').outerHTML = renderOrdersTable(filtered);
-    document.getElementById('app').innerHTML = adminShell('Pedidos', buildContent(filtered), 'pedidos');
   };
 
   window.updateStatus = async (id, status) => {
@@ -1210,6 +1288,38 @@ async function renderAdminCustomers() {
       </div>
     </div>`).join('');
   };
+}
+
+// ─── ADMIN CONTACTS ───────────────────────────────────────────────────────────
+async function renderAdminContacts() {
+  const token = localStorage.getItem('admin_token');
+  if (!token) {
+    navigate('/admin');
+    return;
+  }
+
+  document.getElementById('app').innerHTML = adminShell('Mensajes de Contacto', '<div class="spinner">Cargando...</div>', 'contactos');
+  const contacts = await apiFetch('/admin/contacts');
+
+  const content = `
+  <div class="page-header">
+    <h1>Mensajes de Contacto <span style="font-size:14px;color:var(--gray-400);font-weight:400">(${contacts.length})</span></h1>
+  </div>
+  <div class="contacts-list">
+    ${contacts.length === 0 ? '<p style="text-align:center;color:var(--gray-400);padding:40px">No hay mensajes aún</p>' : contacts.map(c => `
+    <div class="contact-card">
+      <div class="contact-header">
+        <div class="contact-meta">
+          <strong>${c.name}</strong> &lt;${c.email}&gt;
+          <div style="font-size:12px;color:var(--gray-400);margin-top:2px">${formatDate(c.date)}</div>
+        </div>
+        <div class="contact-subject">${c.subject}</div>
+      </div>
+      <div class="contact-message">${c.message.replace(/\n/g, '<br>')}</div>
+    </div>`).join('')}
+  </div>`;
+
+  document.getElementById('app').innerHTML = adminShell('Mensajes de Contacto', content, 'contactos');
 }
 
 // ─── ADMIN LOGIN HANDLER ──────────────────────────────────────────────────────
